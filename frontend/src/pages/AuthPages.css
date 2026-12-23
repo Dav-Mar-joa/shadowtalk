@@ -1,12 +1,15 @@
 /* ─── Auth page wrapper ─── */
+/* Le body est en overflow:hidden (index.css) : la page auth gère elle-même
+   le défilement, sinon la carte plus haute que l'écran (étape avatar sur PC)
+   est coupée et le bouton « Créer mon profil » devient inaccessible. */
 .auth-page {
-  min-height: 100vh;
+  position: fixed;
+  inset: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
   padding: 20px;
-  position: relative;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Grid background */
@@ -42,6 +45,8 @@
 .auth-card {
   width: 100%;
   max-width: 420px;
+  margin: auto;
+  flex-shrink: 0;
   background: var(--bg-deep);
   border: 1px solid var(--border-hi);
   border-radius: var(--r-lg);
@@ -266,7 +271,7 @@
 
 /* ─── Mobile amélioré ─── */
 @media (max-width: 768px) {
-  .auth-page { padding: 16px; align-items: flex-start; padding-top: 40px; }
+  .auth-page { padding: 16px; padding-top: 40px; }
   .auth-card { padding: 24px 18px; }
   input, textarea, select { font-size: 16px; } /* évite zoom iOS */
   .btn-primary { padding: 13px 20px; font-size: 13px; }

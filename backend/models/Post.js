@@ -1,5 +1,6 @@
 const mongoose      = require('mongoose');
 const encryptPlugin = require('../utils/encryptPlugin');
+const { decrypt }   = require('../utils/crypto');
 
 const commentSchema = new mongoose.Schema({
   author:    { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -7,6 +8,7 @@ const commentSchema = new mongoose.Schema({
   reactions: { type: Map, of: [String], default: {} }
 }, { timestamps: true });
 
+// Chiffre le contenu des commentaires à l'écriture (subdocument)
 commentSchema.plugin(encryptPlugin, { fields: ['content'] });
 
 const s = new mongoose.Schema({
@@ -21,5 +23,17 @@ const s = new mongoose.Schema({
 }, { timestamps: true });
 
 s.plugin(encryptPlugin, { fields: ['content', 'url'] });
+
+// BUG CORRIGÉ : encryptPlugin ne déchiffre que les champs de premier niveau.
+// Les commentaires (subdocuments) restaient en "enc:..." à l'affichage.
+function decryptComments(doc) {
+  if (!doc || !doc.comments) return;
+  doc.comments.forEach(c => {
+    if (c.content != null) c.content = decrypt(c.content);
+  });
+}
+s.post('find',       docs => docs?.forEach(decryptComments));
+s.post('findOne',    doc  => decryptComments(doc));
+s.post('findOneAndUpdate', doc => decryptComments(doc));
 
 module.exports = mongoose.model('Post', s);

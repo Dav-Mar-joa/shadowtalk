@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { post } from '../utils/api';
+import { post, get } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { AVATARS, AVATAR_FACES } from '../utils/avatars';
 import './AuthPages.css';
@@ -21,19 +21,53 @@ export default function RegisterPage() {
   const navigate  = useNavigate();
 
   const [step,     setStep]     = useState(1); // 1=identité, 2=sécurité, 3=avatar
-  const [form,     setForm]     = useState({ username:'', password:'', secretQuestion: QUESTIONS[0], secretAnswer:'', avatar:'face_1' });
+  const [form,     setForm]     = useState({ username:'', password:'', confirmPassword:'', secretQuestion: QUESTIONS[0], secretAnswer:'', avatar:'face_1', _emojiMode:false });
   const [error,    setError]    = useState('');
   const [loading,  setLoading]  = useState(false);
+  // Vérification du pseudo : 'idle' | 'checking' | 'ok' | 'taken' | 'invalid'
+  const [userState, setUserState] = useState('idle');
 
   function set(k, v) { setForm(f => ({ ...f, [k]: v })); setError(''); }
 
+  // Vérifie la disponibilité du pseudo (debounce 400 ms)
+  useEffect(() => {
+    const name = form.username.trim();
+    if (!name) { setUserState('idle'); return; }
+    if (!/^[a-zA-Z0-9_]{3,24}$/.test(name)) { setUserState('invalid'); return; }
+    setUserState('checking');
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      try {
+        const r = await get(`/auth/check-username/${encodeURIComponent(name)}`);
+        if (!cancelled) setUserState(r.available ? 'ok' : 'taken');
+      } catch {
+        if (!cancelled) setUserState('idle');
+      }
+    }, 400);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [form.username]);
+
+  const passwordsMatch = form.password.length > 0 && form.password === form.confirmPassword;
+  const step1Valid = userState === 'ok' && form.password.length >= 6 && passwordsMatch;
+
+  function goNext() {
+    if (step === 1) {
+      if (userState === 'taken')   return setError('Ce pseudo est déjà utilisé');
+      if (userState === 'invalid') return setError('Pseudo invalide (3-24 caractères : lettres, chiffres, _)');
+      if (form.password !== form.confirmPassword) return setError('Les mots de passe ne correspondent pas');
+    }
+    setStep(s => s + 1);
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
-    if (step < 3) { setStep(s => s + 1); return; }
+    if (step < 3) { goNext(); return; }
     setLoading(true);
     setError('');
     try {
-      const data = await post('/auth/register', form);
+      // On n'envoie jamais la confirmation ni les champs d'interface
+      const { username, password, secretQuestion, secretAnswer, avatar } = form;
+      const data = await post('/auth/register', { username, password, secretQuestion, secretAnswer, avatar });
       login(data);
       navigate('/chats');
     } catch(e) {
@@ -82,7 +116,11 @@ export default function RegisterPage() {
                   minLength={3} maxLength={24}
                   required autoFocus
                 />
-                <span className="field-hint">3-24 chars, lettres/chiffres/_</span>
+                <span className="field-hint">3-24 caractères : lettres, chiffres, _</span>
+                {userState === 'checking' && <span className="field-hint">Vérification…</span>}
+                {userState === 'ok'       && <span className="field-hint" style={{color:'var(--cyan)'}}>✓ Pseudo disponible</span>}
+                {userState === 'taken'    && <span className="field-hint" style={{color:'var(--red, #ff5c7a)'}}>✕ Ce pseudo est déjà utilisé</span>}
+                {userState === 'invalid'  && <span className="field-hint" style={{color:'var(--red, #ff5c7a)'}}>✕ Format invalide</span>}
               </div>
               <div className="field">
                 <label>MOT DE PASSE</label>
@@ -95,6 +133,22 @@ export default function RegisterPage() {
                   required
                 />
                 <span className="field-hint">6 caractères minimum</span>
+              </div>
+              <div className="field">
+                <label>CONFIRMER LE MOT DE PASSE</label>
+                <input
+                  type="password"
+                  value={form.confirmPassword}
+                  onChange={e => set('confirmPassword', e.target.value)}
+                  placeholder="••••••••"
+                  minLength={6}
+                  required
+                />
+                {form.confirmPassword && (
+                  <span className="field-hint" style={{color: passwordsMatch ? 'var(--cyan)' : 'var(--red, #ff5c7a)'}}>
+                    {passwordsMatch ? '✓ Les mots de passe correspondent' : '✕ Les mots de passe ne correspondent pas'}
+                  </span>
+                )}
               </div>
             </div>
           )}
@@ -181,7 +235,8 @@ export default function RegisterPage() {
                 ← Retour
               </button>
             )}
-            <button type="submit" className="btn btn-primary" disabled={loading}>
+            <button type="submit" className="btn btn-primary"
+              disabled={loading || (step === 1 && !step1Valid)}>
               {loading ? <span className="spinner"/> : step < 3 ? 'Continuer →' : '🔒 Créer mon profil'}
             </button>
           </div>
