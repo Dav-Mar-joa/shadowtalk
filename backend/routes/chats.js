@@ -12,7 +12,18 @@ router.get('/', auth, async (req, res) => {
       .populate('members', 'username avatar avatarImage')
       .populate({ path: 'lastMessage', populate: { path: 'sender', select: 'username' } })
       .sort({ updatedAt: -1 });
-    res.json(chats);
+
+    // Un chat est "non lu" si un message d'un autre membre n'a pas été vu par moi
+    const result = await Promise.all(chats.map(async c => {
+      const unread = await Message.exists({
+        chat: c._id,
+        sender: { $ne: req.userId },
+        readBy: { $ne: req.userId },
+        deleted: false
+      });
+      return { ...c.toObject(), unread: !!unread };
+    }));
+    res.json(result);
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 

@@ -208,6 +208,27 @@
   flex: 1;
 }
 
+/* ── Messages non lus ── */
+.chat-row.unread {
+  background: var(--accent-lo);
+  border-left: 3px solid var(--accent);
+}
+.chat-row.unread .chat-row-name {
+  font-weight: 800;
+  color: var(--text-1);
+}
+.chat-row.unread .chat-row-last {
+  color: var(--text-1);
+  font-weight: 600;
+}
+.unread-dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(124,92,252,.6);
+  flex-shrink: 0;
+}
+
 /* Mobile — chats page */
 /* @media (max-width: 768px) {
   .chats-header   { padding: 14px 16px 10px; }

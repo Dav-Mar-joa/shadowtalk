@@ -35,15 +35,19 @@ export default function ChatsPage() {
   useEffect(() => {
     if (!socket) return;
     socket.on('new_message', msg => {
+      const senderId = String(msg.sender?._id || msg.sender || '');
+      const fromOther = senderId !== String(user._id);
       setChats(prev => prev.map(c =>
-        c._id === (msg.chat?._id||msg.chat) ? {...c, lastMessage:msg, updatedAt:new Date()} : c
+        c._id === (msg.chat?._id||msg.chat)
+          ? {...c, lastMessage:msg, updatedAt:new Date(), unread: fromOther ? true : c.unread}
+          : c
       ).sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)));
     });
     socket.on('new_chat',    chat    => setChats(prev => prev.find(c=>c._id===chat._id) ? prev : [chat,...prev]));
     socket.on('chat_deleted',({chatId}) => setChats(prev => prev.filter(c=>c._id!==chatId)));
     socket.on('chat_updated', updated  => setChats(prev => prev.map(c=>c._id===updated._id?updated:c)));
     return () => { socket.off('new_message'); socket.off('new_chat'); socket.off('chat_deleted'); socket.off('chat_updated'); };
-  }, [socket]);
+  }, [socket, user._id]);
 
   // Recherche
   useEffect(() => {
@@ -189,7 +193,11 @@ export default function ChatsPage() {
           const other   = getChatOtherUser(chat);
           const online  = other ? isOnline(other._id) : false;
           return (
-            <div key={chat._id} className="chat-row" onClick={()=>navigate(`/chat/${chat._id}`)}>
+            <div key={chat._id} className={`chat-row${chat.unread ? ' unread' : ''}`}
+              onClick={()=>{
+                setChats(prev => prev.map(c => c._id === chat._id ? {...c, unread:false} : c));
+                navigate(`/chat/${chat._id}`);
+              }}>
               <div style={{position:'relative',flexShrink:0}}>
                 {chat.isGroup
                   ? <div className="avatar avatar-lg">👥</div>
@@ -204,7 +212,10 @@ export default function ChatsPage() {
               <div className="chat-row-info">
                 <div className="chat-row-top">
                   <span className="chat-row-name">{getChatName(chat)}</span>
-                  <span className="chat-row-time">{timeAgo(chat.updatedAt)}</span>
+                  <span style={{display:'flex',alignItems:'center',gap:6}}>
+                    {chat.unread && <span className="unread-dot" aria-label="Non lu"/>}
+                    <span className="chat-row-time">{timeAgo(chat.updatedAt)}</span>
+                  </span>
                 </div>
                 <div className="chat-row-last">{getLastMsg(chat)}</div>
               </div>
