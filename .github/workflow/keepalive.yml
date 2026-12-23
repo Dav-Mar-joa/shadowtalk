@@ -1,0 +1,13 @@
+name: Keep backend awake
+
+on:
+  schedule:
+    - cron: '*/14 * * * *'   # toutes les 14 minutes (Render s'endort après 15 min)
+  workflow_dispatch:           # permet de le lancer à la main pour tester
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping backend
+        run: curl -fsS --max-time 60 "https://shadowtalk-kvvv.onrender.com/ping" && echo "OK"
