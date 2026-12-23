@@ -1,4 +1,11 @@
 require('dotenv').config();
+
+// Sécurité : refuse de démarrer sans secrets forts (plus de valeurs par défaut)
+for (const k of ['JWT_SECRET', 'ENCRYPTION_KEY', 'MONGODB_URI']) {
+  if (!process.env[k]) { console.error(`❌ Variable manquante : ${k}`); process.exit(1); }
+}
+if (process.env.JWT_SECRET.length < 32) { console.error('❌ JWT_SECRET doit faire au moins 32 caractères'); process.exit(1); }
+if (process.env.ENCRYPTION_KEY.length !== 32) { console.error('❌ ENCRYPTION_KEY doit faire exactement 32 caractères'); process.exit(1); }
 const express    = require('express');
 const http       = require('http');
 const { Server } = require('socket.io');
@@ -60,6 +67,7 @@ app.use('/api/messages', require('./routes/messages'));
 app.use('/api/posts',    require('./routes/posts'));
 app.use('/api/push',     require('./routes/push'));
 app.use('/api/contacts', require('./routes/contacts'));
+app.use('/api/reports',  require('./routes/reports'));
 
 app.get('/ping', (_, res) => res.json({ ok: true, ts: Date.now(), env: process.env.NODE_ENV }));
 
