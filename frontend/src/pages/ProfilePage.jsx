@@ -23,6 +23,26 @@ export default function ProfilePage() {
   const { setUserInCache } = useSocket();
   const navigate = useNavigate();
   const fileRef  = useRef(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePwd,  setDeletePwd]  = useState('');
+  const [deleteErr,  setDeleteErr]  = useState('');
+  const [deleting,   setDeleting]   = useState(false);
+
+  async function handleDeleteAccount(e) {
+    e.preventDefault();
+    setDeleting(true);
+    setDeleteErr('');
+    try {
+      const data = await apiDirect('/auth/me', { method: 'DELETE', body: JSON.stringify({ password: deletePwd }) });
+      if (data.error) throw new Error(data.error);
+      logout();
+      navigate('/login');
+    } catch (err) {
+      setDeleteErr(err.message);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   const [username,    setUsername]    = useState(user?.username || '');
   const [bio,         setBio]         = useState(user?.bio || '');
@@ -257,6 +277,34 @@ export default function ProfilePage() {
           <button className="logout-full-btn" onClick={() => { logout(); navigate('/login'); }}>
             🚪 Se déconnecter
           </button>
+
+          {!deleteOpen ? (
+            <button type="button" className="logout-full-btn delete-account-btn" onClick={() => setDeleteOpen(true)}>
+              🗑️ Supprimer mon compte
+            </button>
+          ) : (
+            <form onSubmit={handleDeleteAccount} className="delete-account-form">
+              <p className="delete-account-warn">
+                Cette action est définitive. Tes posts, commentaires, messages et contacts seront supprimés.
+              </p>
+              <input
+                type="password"
+                placeholder="Confirme avec ton mot de passe"
+                value={deletePwd}
+                onChange={e => { setDeletePwd(e.target.value); setDeleteErr(''); }}
+                required
+              />
+              {deleteErr && <div className="banner-err">{deleteErr}</div>}
+              <div className="delete-account-actions">
+                <button type="button" className="btn btn-ghost" onClick={() => { setDeleteOpen(false); setDeletePwd(''); setDeleteErr(''); }}>
+                  Annuler
+                </button>
+                <button type="submit" className="logout-full-btn delete-account-btn" disabled={deleting || !deletePwd}>
+                  {deleting ? 'Suppression…' : 'Supprimer définitivement'}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     </div>

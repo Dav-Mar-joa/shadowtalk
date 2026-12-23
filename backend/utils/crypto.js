@@ -5,9 +5,7 @@
  */
 const crypto = require('crypto');
 
-const KEY = Buffer.from(
-  (process.env.ENCRYPTION_KEY || 'shadowtalk_default_32chars_key!!').padEnd(32).slice(0, 32)
-);
+const KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'utf8');
 const ALGO = 'aes-256-cbc';
 const IV_LEN = 16;
 const PREFIX = 'enc:'; // préfixe pour détecter si déjà chiffré
