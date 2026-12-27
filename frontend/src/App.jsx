@@ -4,6 +4,7 @@ import { SocketProvider } from './context/SocketContext';
 import RegisterPage  from './pages/RegisterPage';
 import LoginPage     from './pages/LoginPage';
 import RecoverPage   from './pages/RecoverPage';
+import InstallPage   from './pages/InstallPage';
 import ChatsPage     from './pages/ChatsPage';
 import ChatRoom      from './pages/ChatRoom';
 import FeedPage      from './pages/FeedPage';
@@ -39,6 +40,7 @@ export default function App() {
             <Route path="/register" element={<Public><RegisterPage/></Public>}/>
             <Route path="/login"    element={<Public><LoginPage/></Public>}/>
             <Route path="/recover"  element={<Public><RecoverPage/></Public>}/>
+            <Route path="/install"  element={<InstallPage/>}/>
             <Route path="/" element={<Private><Layout/></Private>}>
               <Route path="chats"    element={<ChatsPage/>}/>
               <Route path="chat/:id" element={<ChatRoom/>}/>
