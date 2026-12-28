@@ -68,6 +68,8 @@ router.post('/', auth, async (req, res) => {
   try {
     const { content, url, urlType, urlPreview } = req.body;
     if (!content && !url) return res.status(400).json({ error: 'Contenu ou URL requis' });
+        if (url && !/^https?:\/\//i.test(url))
+        return res.status(400).json({ error: 'Lien invalide (http ou https uniquement)' });
     let p = await Post.create({ author: req.userId, content, url, urlType, urlPreview });
     p = await p.populate('author', 'username avatar avatarImage');
     req.io?.emit('new_post', p);
