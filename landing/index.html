@@ -271,14 +271,14 @@
   }
   document.getElementById('copyBtn').addEventListener('click', copyLink);
 
-  // Instagram : feuille de partage du téléphone (Instagram y apparaît)
-  document.getElementById('igBtn').addEventListener('click', () => {
-    if (navigator.share) {
-      navigator.share({ title: 'ShadowTalk', text: SHARE_TEXT, url: PAGE_URL }).catch(() => {});
-    } else {
-      copyLink();
-    }
-  });
+//   // Instagram : feuille de partage du téléphone (Instagram y apparaît)
+//   document.getElementById('igBtn').addEventListener('click', () => {
+//     if (navigator.share) {
+//       navigator.share({ title: 'ShadowTalk', text: SHARE_TEXT, url: PAGE_URL }).catch(() => {});
+//     } else {
+//       copyLink();
+//     }
+//   });
 
   // Messenger : ouvre directement l'application sur téléphone
   document.getElementById('msBtn').addEventListener('click', () => {
