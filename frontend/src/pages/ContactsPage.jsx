@@ -7,6 +7,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import OnlineDot from '../components/layout/OnlineDot';
 import UserAvatar from '../components/layout/UserAvatar';
 import './ContactsPage.css';
+import InviteShare from '../components/layout/InviteShare';
 
 export default function ContactsPage() {
   const navigate   = useNavigate();
@@ -116,6 +117,7 @@ export default function ContactsPage() {
 
   return (
     <div className="contacts-page">
+      <InviteShare/>
       <div className="contacts-header">
         <h2>Contacts</h2>
         <div style={{display:'flex',gap:8,alignItems:'center'}}>
