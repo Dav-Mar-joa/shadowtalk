@@ -10,7 +10,10 @@ import { getAvatarDisplay } from '../utils/avatars';
 
 const REACTIONS = ['❤️','😂','👍','😮','😢','🔥'];
 
-
+// N'ouvre que les liens http(s) : bloque javascript:, data:, etc.
+function safeUrl(url) {
+  return /^https?:\/\//i.test(url || '') ? url : '#';
+}
 
 function ReactionBar({ reactions = {}, userId, onReact, small = false }) {
   const obj = reactions instanceof Map ? Object.fromEntries(reactions) : (reactions || {});
@@ -67,6 +70,7 @@ function ReactionBar({ reactions = {}, userId, onReact, small = false }) {
 }
 
 export default function FeedPage() {
+  const navigate   = useNavigate();
   const { user }   = useAuth();
   const { socket, resolveUser } = useSocket();
   const [posts,      setPosts]      = useState([]);
@@ -150,7 +154,7 @@ export default function FeedPage() {
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"/>
           </div>
         ) : (
-          <a href={p.url} target="_blank" rel="noopener noreferrer" className="url-link">
+          <a href={safeUrl(p.url)} target="_blank" rel="noopener noreferrer" className="url-link">
             <span className="url-icon">{p.urlType==='event'?'📅':'🌐'}</span>
             <span className="url-text">{p.url}</span>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
