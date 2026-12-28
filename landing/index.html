@@ -57,6 +57,13 @@
   ul { padding-left: 20px; margin: 8px 0; }
   li { margin: 4px 0; }
 
+  /* Sections pliables */
+  .fold-title { cursor: pointer; user-select: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .fold-title:hover { color: var(--accent); }
+  .fold-title .chev { font-size: 18px; color: var(--accent); transition: transform .2s; }
+  section.closed .fold-title .chev { transform: rotate(-90deg); }
+  section.closed .fold-body { display: none; }
+
   /* Cartes */
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 24px; }
   .card {
@@ -86,15 +93,6 @@
   footer a { color: var(--text-2); text-decoration: none; }
   footer a:hover { color: var(--text); }
 
-  /* Modale iOS / aide installation */
-  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
-  .modal[hidden] { display: none; }
-  .modal-box { background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; max-width: 420px; width: 100%; }
-  .modal-box h3 { margin-top: 0; color: var(--text); }
-  .modal-box ol { padding-left: 20px; color: var(--text-2); }
-  .modal-box li { margin: 8px 0; }
-  .modal-close { margin-top: 16px; width: 100%; }
-
   /* Responsive */
   @media (max-width: 600px) {
     .cta .btn { flex: 1 1 100%; }
@@ -117,7 +115,7 @@
   </div>
 </header>
 
-<section>
+<section data-fold>
   <div class="wrap">
     <h2>Pourquoi ShadowTalk ?</h2>
     <div class="grid">
@@ -129,11 +127,11 @@
   </div>
 </section>
 
-<section>
+<section data-fold>
   <div class="wrap">
     <h2>Installer et rejoindre</h2>
     <div class="grid">
-      <div class="card"><h3>1. Installer</h3><p>Ouvre l'application, puis ajoute-la à ton écran d'accueil. Les instructions s'affichent avec le bouton ci-dessus.</p></div>
+      <div class="card"><h3>1. Installer</h3><p>Ouvre l'application, puis ajoute-la à ton écran d'accueil. Le bouton « Installer l'application » t'accompagne.</p></div>
       <div class="card"><h3>2. Créer ton profil</h3><p>Choisis un pseudo, un mot de passe, une question secrète et un avatar.</p></div>
       <div class="card"><h3>3. Inviter tes amis</h3><p>Partage ce lien depuis la section ci-dessous.</p></div>
     </div>
@@ -144,20 +142,20 @@
   <div class="wrap">
     <div class="share">
       <h2>Partager ShadowTalk</h2>
-      <p>Envoie ce lien à tes amis par Messenger, WhatsApp, SMS ou email.</p>
+      <p>Envoie ce lien à tes amis par Instagram, Messenger, WhatsApp, SMS ou email.</p>
       <div class="share-grid">
-        <button class="share-btn" id="nativeShare">📤 Partager</button>
-        <a class="share-btn" id="waBtn" target="_blank" rel="noopener">WhatsApp</a>
-        <a class="share-btn" id="smsBtn">SMS</a>
-        <a class="share-btn" id="msBtn" target="_blank" rel="noopener">Messenger</a>
-        <a class="share-btn" id="mailBtn">Email</a>
+        <button class="share-btn" id="igBtn">📷 Instagram</button>
+        <a class="share-btn" id="waBtn" target="_blank" rel="noopener">💬 WhatsApp</a>
+        <button class="share-btn" id="msBtn">🗨️ Messenger</button>
+        <a class="share-btn" id="smsBtn">📱 SMS</a>
+        <a class="share-btn" id="mailBtn">✉️ Email</a>
         <button class="share-btn" id="copyBtn">🔗 Copier le lien</button>
       </div>
     </div>
   </div>
 </section>
 
-<section id="mentions-legales">
+<section id="mentions-legales" data-fold>
   <div class="wrap legal">
     <h2>Mentions légales</h2>
     <h3>Éditeur du site</h3>
@@ -181,7 +179,7 @@
   </div>
 </section>
 
-<section id="confidentialite">
+<section id="confidentialite" data-fold>
   <div class="wrap legal">
     <h2>Politique de confidentialité (RGPD)</h2>
     <p>La présente politique explique quelles données sont collectées par ShadowTalk, pourquoi, et quels sont tes droits. Dernière mise à jour : [date].</p>
@@ -249,67 +247,90 @@
   <div>© [année] ShadowTalk — Tous droits réservés</div>
 </footer>
 
-<!-- Modale d'aide à l'installation -->
-<div class="modal" id="installModal" hidden>
-  <div class="modal-box">
-    <h3>Installer ShadowTalk</h3>
-    <p style="color:var(--text-2);font-size:14px;margin-bottom:8px">Ouvre l'application puis suis ces étapes :</p>
-    <ol id="installSteps"></ol>
-    <button class="btn btn-primary modal-close" id="closeModal">Compris</button>
-  </div>
-</div>
-
 <script>
   const APP_URL = 'https://shadowtalk-front.onrender.com';
   const PAGE_URL = location.origin + location.pathname;
   const SHARE_TEXT = 'Rejoins-moi sur ShadowTalk, une messagerie anonyme 👻';
   const enc = encodeURIComponent;
+  const isMobile = () => /android|iphone|ipad|ipod/i.test(navigator.userAgent);
 
-  // Liens de partage
-  document.getElementById('waBtn').href = `https://wa.me/?text=${enc(SHARE_TEXT + ' ' + PAGE_URL)}`;
-  document.getElementById('smsBtn').href = `sms:?body=${enc(SHARE_TEXT + ' ' + PAGE_URL)}`;
-  document.getElementById('msBtn').href = `https://www.facebook.com/sharer/sharer.php?u=${enc(PAGE_URL)}`;
-  document.getElementById('mailBtn').href = `mailto:?subject=${enc('ShadowTalk')}&body=${enc(SHARE_TEXT + '\n\n' + PAGE_URL)}`;
+  // Installation : l'app s'installe depuis son propre domaine, page /install
+  document.getElementById('installBtn').addEventListener('click', () => {
+    window.open(APP_URL + '/install', '_blank', 'noopener');
+  });
 
-  // Partage natif (Android, iPhone : affiche toutes les apps installées)
-  document.getElementById('nativeShare').addEventListener('click', async () => {
+  // Copier le lien
+  function copyLink() {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(PAGE_URL)
+        .then(() => alert('Lien copié !'))
+        .catch(() => prompt('Copie ce lien :', PAGE_URL));
+    } else {
+      prompt('Copie ce lien :', PAGE_URL);
+    }
+  }
+  document.getElementById('copyBtn').addEventListener('click', copyLink);
+
+  // Instagram : feuille de partage du téléphone (Instagram y apparaît)
+  document.getElementById('igBtn').addEventListener('click', () => {
     if (navigator.share) {
-      try { await navigator.share({ title: 'ShadowTalk', text: SHARE_TEXT, url: PAGE_URL }); } catch {}
+      navigator.share({ title: 'ShadowTalk', text: SHARE_TEXT, url: PAGE_URL }).catch(() => {});
     } else {
       copyLink();
     }
   });
 
-  // Copier le lien
-  function copyLink() {
-    navigator.clipboard?.writeText(PAGE_URL).then(
-      () => alert('Lien copié !'),
-      () => prompt('Copie ce lien :', PAGE_URL)
-    );
+  // Messenger : ouvre directement l'application sur téléphone
+  document.getElementById('msBtn').addEventListener('click', () => {
+    if (!isMobile()) {
+      alert("Messenger s'utilise depuis ton téléphone. Utilise « Copier le lien » pour l'envoyer.");
+      return;
+    }
+    let appOpened = false;
+    const onHide = () => { if (document.hidden) appOpened = true; };
+    document.addEventListener('visibilitychange', onHide);
+    window.location.href = `fb-messenger://share/?link=${enc(PAGE_URL)}`;
+    setTimeout(() => {
+      document.removeEventListener('visibilitychange', onHide);
+      if (!appOpened) alert("Messenger ne semble pas installé sur cet appareil. Utilise « Copier le lien » à la place.");
+    }, 1500);
+  });
+
+  // Liens WhatsApp, SMS, Email
+  document.getElementById('waBtn').href = `https://wa.me/?text=${enc(SHARE_TEXT + ' ' + PAGE_URL)}`;
+  document.getElementById('smsBtn').href = `sms:?body=${enc(SHARE_TEXT + ' ' + PAGE_URL)}`;
+  document.getElementById('mailBtn').href = `mailto:?subject=${enc('ShadowTalk')}&body=${enc(SHARE_TEXT + '\n\n' + PAGE_URL)}`;
+</script>
+
+<script>
+  // Sections pliables : fermées au chargement, ouvertes au clic sur le titre
+  document.querySelectorAll('section[data-fold]').forEach(sec => {
+    const h2 = sec.querySelector('h2');
+    const wrap = sec.querySelector('.wrap');
+    const body = document.createElement('div');
+    body.className = 'fold-body';
+    let node = h2.nextSibling;
+    while (node) { const next = node.nextSibling; body.appendChild(node); node = next; }
+    wrap.appendChild(body);
+    h2.classList.add('fold-title');
+    h2.insertAdjacentHTML('beforeend', ' <span class="chev">▾</span>');
+    h2.setAttribute('role', 'button');
+    h2.tabIndex = 0;
+    sec.classList.add('closed');
+    const toggle = () => sec.classList.toggle('closed');
+    h2.addEventListener('click', toggle);
+    h2.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+    });
+  });
+
+  // Un lien du pied de page ouvre la section correspondante
+  function openFromHash() {
+    const target = location.hash && document.querySelector(location.hash);
+    if (target && target.hasAttribute('data-fold')) target.classList.remove('closed');
   }
-  document.getElementById('copyBtn').addEventListener('click', copyLink);
-
-  // Installation : l'app s'installe depuis son propre domaine
-  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const modal = document.getElementById('installModal');
-  const steps = document.getElementById('installSteps');
-
-  function showInstall() {
-    steps.innerHTML = isIOS
-      ? '<li>Ouvre ShadowTalk dans <strong>Safari</strong>.</li><li>Touche le bouton <strong>Partager</strong> (carré avec une flèche).</li><li>Choisis <strong>« Sur l’écran d’accueil »</strong>.</li>'
-      : '<li>Ouvre ShadowTalk dans <strong>Chrome</strong> (Android) ou un navigateur compatible.</li><li>Ouvre le menu <strong>⋮</strong>.</li><li>Choisis <strong>« Installer l’application »</strong> ou <strong>« Ajouter à l’écran d’accueil »</strong>.</li>';
-    modal.hidden = false;
-  }
-
-//   document.getElementById('installBtn').addEventListener('click', () => {
-//     window.open(APP_URL, '_blank', 'noopener');
-//     setTimeout(showInstall, 600);
-//   });
-  document.getElementById('installBtn').addEventListener('click', () => {
-    window.open(APP_URL + '/install', '_blank', 'noopener');
-  }); 
-  document.getElementById('closeModal').addEventListener('click', () => modal.hidden = true);
-  modal.addEventListener('click', e => { if (e.target === modal) modal.hidden = true; });
+  openFromHash();
+  window.addEventListener('hashchange', openFromHash);
 </script>
 </body>
 </html>
