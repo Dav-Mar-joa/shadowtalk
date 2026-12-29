@@ -370,7 +370,7 @@ export default function ChatRoom() {
       {(myEphemeral || (other && chat?.ephemeralModes?.[other._id] === true)) && (
         <div className={`ephemeral-banner ${myEphemeral ? 'mine' : ''}`}>
           ⏱ {myEphemeral
-            ? 'Mode éphémère activé : tes messages disparaîtront 30 s après lecture'
+            ? 'Mode éphémère activé : tes messages disparaîtront 30 s après lecture ou 30 min s’ils ne sont pas lus'
             : `${other.username} est en mode éphémère`}
         </div>
       )}

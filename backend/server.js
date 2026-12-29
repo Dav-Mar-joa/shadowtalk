@@ -117,8 +117,8 @@ io.on('connection', socket => {
         tempId,
         readBy: [uid],
         ephemeral,
-        // Non lu : supprimé au bout de 2 h
-        expiresAt: ephemeral ? new Date(Date.now() + 2 * 60 * 60 * 1000) : null
+        // Non lu : supprimé au bout de 30 min
+        expiresAt: ephemeral ? new Date(Date.now() + 30 * 60 * 1000) : null
       });
       await Chat.findByIdAndUpdate(chatId, { lastMessage: msg._id, updatedAt: new Date() });
       const full = await msg.populate('sender', 'username avatar avatarImage');
