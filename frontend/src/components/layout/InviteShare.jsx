@@ -46,7 +46,7 @@ export default function InviteShare() {
 
   // 6 boutons : action (fonction) ou lien (href)
   const items = [
-    { label: 'Instagram', icon: '📷', action: instagramShare },
+    { label: 'Favoris', icon: '📤', action: instagramShare },
     { label: 'WhatsApp',  icon: '💬', href: `https://wa.me/?text=${enc(TEXT + ' ' + INVITE_URL)}` },
     { label: 'Messenger', icon: '🗨️', action: openMessenger },
     { label: 'SMS',       icon: '📱', href: `sms:?body=${enc(TEXT + ' ' + INVITE_URL)}` },
