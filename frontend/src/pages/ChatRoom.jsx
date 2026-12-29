@@ -43,6 +43,33 @@ export default function ChatRoom() {
   const fileRef     = useRef(null);
   const [viewer, setViewer] = useState(null);
 
+  // ── Mode éphémère ──
+  const ackedRef = useRef(new Set());            // messages déjà signalés comme lus
+  const [now, setNow] = useState(Date.now());    // horloge pour le compte à rebours
+  const myEphemeral = chat?.ephemeralModes?.[user._id] === true;
+  const hasTimer = messages.some(m => m.ephemeral && m.expiresAt);
+
+  useEffect(() => {
+    if (!hasTimer) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [hasTimer]);
+
+  function ephLabel(m) {
+    if (!m.ephemeral) return '';
+    if (!m.expiresAt) return '⏱';
+    const s = Math.max(0, Math.ceil((new Date(m.expiresAt) - now) / 1000));
+    return `⏱ ${s}s`;
+  }
+
+  async function toggleEphemeral() {
+    const next = !myEphemeral;
+    setChat(c => c && { ...c, ephemeralModes: { ...(c.ephemeralModes || {}), [user._id]: next } });
+    try {
+      await apiDirect(`/chats/${id}/ephemeral`, { method: 'PUT', body: JSON.stringify({ enabled: next }) });
+    } catch (e) { console.error(e); }
+  }
+
   useEffect(() => { idRef.current = id; }, [id]);
 
   useEffect(() => {
@@ -112,6 +139,31 @@ export default function ChatRoom() {
        'chat_deleted','chat_updated','typing'].forEach(e => socket.off(e));
     };
   }, [socket, navigate, user._id]);
+
+  // Mode éphémère : événements serveur
+  useEffect(() => {
+    if (!socket) return;
+    socket.on('ephemeral_mode', ({ chatId, userId: uid, enabled }) => {
+      if (chatId !== idRef.current) return;
+      setChat(c => c && { ...c, ephemeralModes: { ...(c.ephemeralModes || {}), [uid]: enabled } });
+    });
+    socket.on('message_read', ({ messageId, expiresAt }) =>
+      setMessages(prev => prev.map(m => m._id === messageId
+        ? { ...m, readAt: new Date().toISOString(), expiresAt } : m)));
+    return () => { socket.off('ephemeral_mode'); socket.off('message_read'); };
+  }, [socket]);
+
+  // Signale au serveur les messages éphémères reçus (une seule fois par message)
+  useEffect(() => {
+    if (!socket) return;
+    messages.forEach(m => {
+      const fromOther = (m.sender?._id || m.sender) !== user._id;
+      if (m.ephemeral && !m.readAt && fromOther && !m._id.startsWith('tmp_') && !ackedRef.current.has(m._id)) {
+        ackedRef.current.add(m._id);
+        socket.emit('message_read', { messageId: m._id });
+      }
+    });
+  }, [messages, socket, user._id]);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
   useEffect(() => {
@@ -255,7 +307,7 @@ export default function ChatRoom() {
   );
 
   return (
-    <div className="chatroom">
+    <div className={`chatroom ${myEphemeral ? 'chatroom-ephemeral' : ''}`}>
       {/* Header */}
       <div className="chatroom-header">
         <button className="btn-icon" onClick={() => navigate('/chats')}>
@@ -307,6 +359,14 @@ export default function ChatRoom() {
         </button>
       </div>
 
+      {(myEphemeral || (other && chat?.ephemeralModes?.[other._id] === true)) && (
+        <div className={`ephemeral-banner ${myEphemeral ? 'mine' : ''}`}>
+          ⏱ {myEphemeral
+            ? 'Mode éphémère activé : tes messages disparaîtront 30 s après lecture'
+            : `${other.username} est en mode éphémère`}
+        </div>
+      )}
+
       {/* Messages */}
       <div className="chatroom-messages" onClick={() => { setMenuMsg(null); setReactMenu(null); }}>
         {messages.length === 0 && (
@@ -344,7 +404,7 @@ export default function ChatRoom() {
 
                   {/* Bulle */}
                   <div
-                    className={`bubble ${self?'bubble-self':'bubble-other'} ${isTemp?'bubble-pending':''}`}
+                    className={`bubble ${self?'bubble-self':'bubble-other'} ${isTemp?'bubble-pending':''} ${msg.ephemeral?'bubble-ephemeral':''}`}
                     // onContextMenu={e => { e.preventDefault(); if (!isTemp) setMenuMsg(msg._id); }}
                     onContextMenu={e => { if (e.target.tagName === 'IMG') return; e.preventDefault(); if (!isTemp) setMenuMsg(msg._id); }}
                     onClick={e => { e.stopPropagation(); if (!isTemp) setMenuMsg(menuOpen ? null : msg._id); }}
@@ -420,6 +480,7 @@ export default function ChatRoom() {
 
                 {/* Meta */}
                 <div className="msg-meta">
+                  {msg.ephemeral && <span className="eph-badge">{ephLabel(msg)}</span>}
                   <span className="msg-time">{formatTime(msg.createdAt)}</span>
                   {self && !isTemp && (
                     <span className={`msg-read ${isRead(msg)?'read':''}`}>
@@ -463,6 +524,12 @@ export default function ChatRoom() {
         <form className="chatroom-input-area" onSubmit={sendText}>
           <input ref={fileRef} type="file" accept="image/*,image/gif" style={{display:'none'}} onChange={handleImageUpload}/>
           <div className="input-wrap">
+            <button type="button" className={`btn-icon input-action ephemeral-toggle ${myEphemeral ? 'active' : ''}`}
+              onClick={toggleEphemeral} title={myEphemeral ? 'Désactiver le mode éphémère' : 'Activer le mode éphémère'}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 15 15"/><line x1="9" y1="2" x2="15" y2="2"/>
+              </svg>
+            </button>
             <button type="button" className="btn-icon input-action" onClick={() => fileRef.current?.click()} title="Image">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>

@@ -21,7 +21,8 @@ router.get('/', auth, async (req, res) => {
         readBy: { $ne: req.userId },
         deleted: false
       });
-      return { ...c.toObject(), unread: !!unread };
+      // return { ...c.toObject(), unread: !!unread };
+      return { ...c.toObject({ flattenMaps: true }), unread: !!unread };
     }));
     res.json(result);
   } catch(e) { res.status(500).json({ error: e.message }); }
