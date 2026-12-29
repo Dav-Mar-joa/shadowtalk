@@ -9,6 +9,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import OnlineDot           from '../components/layout/OnlineDot';
 import './ChatRoom.css';
 import ImageViewer from '../components/layout/ImageViewer';
+import VideoRecorder from '../components/layout/VideoRecorder';
 import { getAvatarDisplay } from '../utils/avatars';
 
 const REACTIONS = ['❤️','😂','👍','😮','😢','🔥'];
@@ -44,6 +45,7 @@ export default function ChatRoom() {
   const camRef      = useRef(null);
   const camVidRef   = useRef(null);
   const [camMenu, setCamMenu] = useState(false);
+  const [recVideo, setRecVideo] = useState(false);
   const [viewer, setViewer] = useState(null);
 
   // ── Mode éphémère ──
@@ -249,6 +251,25 @@ export default function ChatRoom() {
     };
     reader.readAsDataURL(file);
     e.target.value = '';
+  }
+    // Vidéo enregistrée dans l'app (max 30 s) : envoi comme les autres médias
+  function sendVideoBlob(blob) {
+    setRecVideo(false);
+    if (!socket) return;
+    if (blob.size > 3 * 1024 * 1024) { alert('Vidéo trop lourde (3 Mo maximum)'); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const b64 = reader.result;
+      const tempId = 'tmp_vid_' + Date.now();
+      setMessages(prev => [...prev, {
+        _id: tempId, tempId, chat: id, type: 'video',
+        sender: { _id: user._id, username: user.username, avatar: user.avatar },
+        mediaData: b64, encryptedContent: '',
+        createdAt: new Date().toISOString(), readBy: [user._id]
+      }]);
+      const s = getSocket(); if (s) s.emit('send_message', { chatId: id, type: 'video', mediaData: encrypt(b64), encryptedContent: '', tempId });
+    };
+    reader.readAsDataURL(blob);
   }
 
   async function startRecording() {
@@ -544,6 +565,9 @@ export default function ChatRoom() {
             onClick={() => stopRecording(true)}>■ Envoyer</button>
         </div>
       )}
+      {recVideo && (
+        <VideoRecorder onDone={sendVideoBlob} onCancel={() => setRecVideo(false)}/>
+      )}
 
       {/* Input */}
       {!recording && (
@@ -568,7 +592,8 @@ export default function ChatRoom() {
               {camMenu && (
                 <div className="cam-menu" onClick={e => e.stopPropagation()}>
                   <button type="button" onClick={() => { setCamMenu(false); camRef.current?.click(); }}>📷 Photo</button>
-                  <button type="button" onClick={() => { setCamMenu(false); camVidRef.current?.click(); }}>🎬 Vidéo</button>
+                  {/* <button type="button" onClick={() => { setCamMenu(false); camVidRef.current?.click(); }}>🎬 Vidéo</button> */}
+                  <button type="button" onClick={() => { setCamMenu(false); setRecVideo(true); }}>🎬 Vidéo</button>
                 </div>
               )}
             </div>
