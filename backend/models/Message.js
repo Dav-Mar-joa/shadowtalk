@@ -16,7 +16,12 @@ const s = new mongoose.Schema({
   // Réactions emoji : { emoji: [userId, ...] }
   reactions:        { type: Map, of: [String], default: {} },
   // Message supprimé (soft delete)
-  deleted:          { type: Boolean, default: false }
+  deleted:          { type: Boolean, default: false },
+  // Mode éphémère
+  ephemeral:        { type: Boolean, default: false },
+  readAt:           { type: Date, default: null },
+  // Date de suppression : lu + 30 s, ou créé + 2 h si jamais lu
+  expiresAt:        { type: Date, default: null, index: true }
 }, { timestamps: true });
 
 s.plugin(encryptPlugin, { fields: ['encryptedContent', 'mediaData', 'fileName'] });

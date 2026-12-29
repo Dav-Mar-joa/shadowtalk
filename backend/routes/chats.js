@@ -93,4 +93,17 @@ router.delete('/:id', auth, async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
+// Activer / désactiver le mode éphémère pour soi dans une conversation
+router.put('/:id/ephemeral', auth, async (req, res) => {
+  try {
+    const enabled = !!req.body?.enabled;
+    const chat = await Chat.findOne({ _id: req.params.id, members: req.userId });
+    if (!chat) return res.status(404).json({ error: 'Chat introuvable' });
+    chat.ephemeralModes.set(req.userId, enabled);
+    await chat.save();
+    req.io?.to('c:' + req.params.id).emit('ephemeral_mode', { chatId: req.params.id, userId: req.userId, enabled });
+    res.json({ ok: true, enabled });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
 module.exports = router;

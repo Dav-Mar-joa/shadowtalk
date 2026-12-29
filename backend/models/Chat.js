@@ -6,7 +6,9 @@ const s = new mongoose.Schema({
   isGroup:     { type: Boolean, default: false },
   members:     [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   createdBy:   { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-  lastMessage: { type: mongoose.Schema.Types.ObjectId, ref: 'Message' }
+  lastMessage: { type: mongoose.Schema.Types.ObjectId, ref: 'Message' },
+  // Mode éphémère, par personne : { userId: true/false }
+  ephemeralModes: { type: Map, of: Boolean, default: {} }
 }, { timestamps: true });
 
 // Chiffre le nom du groupe

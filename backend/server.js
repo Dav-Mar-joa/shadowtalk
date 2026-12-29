@@ -100,6 +100,14 @@ io.on('connection', socket => {
       const PushSub      = require('./models/PushSubscription');
       const { sendPush } = require('./utils/webpush');
 
+      // Vérifie que l'expéditeur est membre du chat
+      const chatDoc = await Chat.findById(chatId);
+      if (!chatDoc || !chatDoc.members.some(m => m.toString() === uid))
+        return socket.emit('msg_error', { tempId, error: 'Chat introuvable' });
+
+      // Mode éphémère : actif pour l'expéditeur dans ce chat ?
+      const ephemeral = chatDoc.ephemeralModes?.get(uid) === true;
+
       const msg = await Message.create({
         chat: chatId, sender: uid,
         encryptedContent: encryptedContent || '',
@@ -107,7 +115,10 @@ io.on('connection', socket => {
         mediaData: mediaData || '',
         fileName:  fileName  || '',
         tempId,
-        readBy: [uid]
+        readBy: [uid],
+        ephemeral,
+        // Non lu : supprimé au bout de 2 h
+        expiresAt: ephemeral ? new Date(Date.now() + 2 * 60 * 60 * 1000) : null
       });
       await Chat.findByIdAndUpdate(chatId, { lastMessage: msg._id, updatedAt: new Date() });
       const full = await msg.populate('sender', 'username avatar avatarImage');
@@ -145,11 +156,44 @@ io.on('connection', socket => {
     io.emit('user_online', uid);
   });
 
+  // Mode éphémère : le destinataire a lu un message → suppression 30 s après
+  socket.on('message_read', async ({ messageId }) => {
+    try {
+      const Message = require('./models/Message');
+      const Chat    = require('./models/Chat');
+      const msg = await Message.findById(messageId);
+      if (!msg || !msg.ephemeral || msg.readAt || msg.sender.toString() === uid) return;
+      const chat = await Chat.findById(msg.chat);
+      if (!chat || !chat.members.some(m => m.toString() === uid)) return;
+      msg.readAt    = new Date();
+      msg.expiresAt = new Date(Date.now() + 30 * 1000);
+      await msg.save();
+      io.to('c:' + msg.chat).emit('message_read', { messageId, expiresAt: msg.expiresAt });
+    } catch(e) { console.error('message_read:', e.message); }
+  });
+
   socket.on('disconnect', () => {
     online.delete(uid);
     io.emit('user_offline', uid);
   });
 });
+
+// Suppression des messages éphémères expirés (lus + 30 s, ou non lus après 2 h)
+setInterval(async () => {
+  try {
+    const Message = require('./models/Message');
+    const Chat    = require('./models/Chat');
+    const expired = await Message.find(
+      { ephemeral: true, expiresAt: { $lte: new Date() } }, '_id chat'
+    ).lean();
+    if (!expired.length) return;
+    const ids = expired.map(m => m._id);
+    await Chat.updateMany({ lastMessage: { $in: ids } }, { lastMessage: null });
+    await Message.deleteMany({ _id: { $in: ids } });
+    for (const m of expired)
+      io.to('c:' + m.chat).emit('message_deleted', { messageId: m._id, chatId: m.chat });
+  } catch(e) { console.error('Nettoyage éphémères:', e.message); }
+}, 10 * 1000);
 
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () =>
