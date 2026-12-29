@@ -345,7 +345,8 @@ export default function ChatRoom() {
                   {/* Bulle */}
                   <div
                     className={`bubble ${self?'bubble-self':'bubble-other'} ${isTemp?'bubble-pending':''}`}
-                    onContextMenu={e => { e.preventDefault(); if (!isTemp) setMenuMsg(msg._id); }}
+                    // onContextMenu={e => { e.preventDefault(); if (!isTemp) setMenuMsg(msg._id); }}
+                    onContextMenu={e => { if (e.target.tagName === 'IMG') return; e.preventDefault(); if (!isTemp) setMenuMsg(msg._id); }}
                     onClick={e => { e.stopPropagation(); if (!isTemp) setMenuMsg(menuOpen ? null : msg._id); }}
                   >
                     {msg.type === 'text' && <span>{content}</span>}
@@ -353,7 +354,7 @@ export default function ChatRoom() {
                       <img src={media} alt="img" className="msg-image"
                         onClick={e => { e.stopPropagation(); window.open(media); }}/>
                     )} */}
-                     {msg.type === 'image' && media && (
+                    {msg.type === 'image' && media && (
                       <img src={media} alt="img" className="msg-image"
                         onClick={e => { e.stopPropagation(); setViewer(media); }}/>
                     )}
