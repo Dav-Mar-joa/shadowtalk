@@ -1,28 +1,33 @@
 import { useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 
 // Lien partagé : la page d'installation de l'app
 const INVITE_URL = 'https://shadowtalk-front.onrender.com/install';
-const TEXT = 'Rejoins-moi sur ShadowTalk, une messagerie anonyme 👻';
 const isMobile = () => /android|iphone|ipad|ipod/i.test(navigator.userAgent);
 
 export default function InviteShare() {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const enc = encodeURIComponent;
 
+  // Message envoyé avec chaque type d'invitation, avec le pseudo de l'expéditeur
+  const text = `${user?.username} t'invite à rejoindre ShadowTalk, une messagerie anonyme 👻`;
+
   function copyLink() {
+    const msg = `${text}\n\n${INVITE_URL}`;
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(INVITE_URL)
-        .then(() => alert('Lien copié !'))
-        .catch(() => prompt('Copie ce lien :', INVITE_URL));
+      navigator.clipboard.writeText(msg)
+        .then(() => alert('Message copié !'))
+        .catch(() => prompt('Copie ce message :', msg));
     } else {
-      prompt('Copie ce lien :', INVITE_URL);
+      prompt('Copie ce message :', msg);
     }
   }
 
-  // Feuille de partage du téléphone : Instagram y apparaît (envoi en message)
-  function shareAll() {
+  // Feuille de partage du téléphone : toutes les apps installées apparaissent
+  function partagerTout() {
     if (navigator.share) {
-      navigator.share({ title: 'ShadowTalk', text: TEXT, url: INVITE_URL }).catch(() => {});
+      navigator.share({ title: 'ShadowTalk', text, url: INVITE_URL }).catch(() => {});
     } else {
       copyLink();
     }
@@ -31,7 +36,7 @@ export default function InviteShare() {
   // Messenger : ouvre directement l'application, uniquement sur téléphone
   function openMessenger() {
     if (!isMobile()) {
-      alert("Messenger s'utilise depuis ton téléphone. Utilise « Copier » pour envoyer le lien.");
+      alert("Messenger s'utilise depuis ton téléphone. Utilise « Copier » pour envoyer le message.");
       return;
     }
     let appOpened = false;
@@ -46,11 +51,11 @@ export default function InviteShare() {
 
   // 6 boutons : action (fonction) ou lien (href)
   const items = [
-    { label: 'Favoris', icon: '📤', action: shareAll },
-    { label: 'WhatsApp',  icon: '💬', href: `https://wa.me/?text=${enc(TEXT + ' ' + INVITE_URL)}` },
+    { label: 'Partager',  icon: '📤', action: partagerTout },
+    { label: 'WhatsApp',  icon: '💬', href: `https://wa.me/?text=${enc(text + ' ' + INVITE_URL)}` },
     { label: 'Messenger', icon: '🗨️', action: openMessenger },
-    { label: 'SMS',       icon: '📱', href: `sms:?body=${enc(TEXT + ' ' + INVITE_URL)}` },
-    { label: 'Email',     icon: '✉️', href: `mailto:?subject=${enc('ShadowTalk')}&body=${enc(TEXT + '\n\n' + INVITE_URL)}` },
+    { label: 'SMS',       icon: '📱', href: `sms:?body=${enc(text + ' ' + INVITE_URL)}` },
+    { label: 'Email',     icon: '✉️', href: `mailto:?subject=${enc('ShadowTalk')}&body=${enc(text + '\n\n' + INVITE_URL)}` },
     { label: 'Copier',    icon: '🔗', action: copyLink },
   ];
 
