@@ -139,7 +139,7 @@
 }
 .ephemeral-banner.mine { color: var(--accent); background: rgba(124,92,252,.14); }
 .chatroom-ephemeral .chatroom-messages { background: rgba(124,92,252,.03); }
-.bubble-ephemeral { background: rgba(124,92,252,.14) !important; border: 1px dashed rgba(124,92,252,.4) !important; }
+.bubble-ephemeral { background: rgba(228, 98, 88, 0.14) !important; border: 1px dashed rgba(124,92,252,.4) !important; }
 .eph-badge { font-size: 10px; color: var(--accent); font-family: var(--font-mono); margin-right: 6px; }
 .ephemeral-toggle.active { color: var(--accent); background: var(--accent-lo); border-radius: 8px; }
 

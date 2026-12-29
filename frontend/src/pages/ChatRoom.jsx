@@ -55,10 +55,18 @@ export default function ChatRoom() {
     return () => clearInterval(t);
   }, [hasTimer]);
 
+  // function ephLabel(m) {
+  //   if (!m.ephemeral) return '';
+  //   if (!m.expiresAt) return '⏱';
+  //   const s = Math.max(0, Math.ceil((new Date(m.expiresAt) - now) / 1000));
+  //   return `⏱ ${s}s`;
+  // }
   function ephLabel(m) {
     if (!m.ephemeral) return '';
     if (!m.expiresAt) return '⏱';
-    const s = Math.max(0, Math.ceil((new Date(m.expiresAt) - now) / 1000));
+    const s = Math.max(0, Math.round((new Date(m.expiresAt) - now) / 1000));
+    if (s >= 3600) return `⏱ ${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`;
+    if (s >= 120) return `⏱ ${Math.floor(s / 60)} min`;
     return `⏱ ${s}s`;
   }
 
