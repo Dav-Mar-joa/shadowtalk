@@ -65,7 +65,9 @@ export default function VideoRecorder({ onDone, onCancel }) {
 
     const mr = new MediaRecorder(stream, options);
     recRef.current = mr;
-    mimeRef.current = mr.mimeType || mime || 'video/webm';
+    // mimeRef.current = mr.mimeType || mime || 'video/webm';
+        // Garder seulement le type de base (sans codecs) : la virgule des codecs casse l'adresse de la vidéo
+    mimeRef.current = (mr.mimeType || mime || 'video/webm').split(';')[0];
     chunks.current = [];
     // timeslice : des morceaux arrivent pendant l'enregistrement (évite les fichiers vides)
     mr.ondataavailable = e => { if (e.data && e.data.size) chunks.current.push(e.data); };
