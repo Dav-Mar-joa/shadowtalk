@@ -144,7 +144,7 @@
       <h2>Partager ShadowTalk</h2>
       <p>Envoie ce lien à tes amis par Instagram, Messenger, WhatsApp, SMS ou email.</p>
       <div class="share-grid">
-        <!-- <button class="share-btn" id="igBtn">📷 Instagram</button> -->
+        <button class="share-btn" id="igBtn">📤 Favoris</button>
         <a class="share-btn" id="waBtn" target="_blank" rel="noopener">💬 WhatsApp</a>
         <button class="share-btn" id="msBtn">🗨️ Messenger</button>
         <a class="share-btn" id="smsBtn">📱 SMS</a>
@@ -271,14 +271,14 @@
   }
   document.getElementById('copyBtn').addEventListener('click', copyLink);
 
-//   // Instagram : feuille de partage du téléphone (Instagram y apparaît)
-//   document.getElementById('igBtn').addEventListener('click', () => {
-//     if (navigator.share) {
-//       navigator.share({ title: 'ShadowTalk', text: SHARE_TEXT, url: PAGE_URL }).catch(() => {});
-//     } else {
-//       copyLink();
-//     }
-//   });
+  // Instagram : feuille de partage du téléphone (Instagram y apparaît)
+  document.getElementById('igBtn').addEventListener('click', () => {
+    if (navigator.share) {
+      navigator.share({ title: 'ShadowTalk', text: SHARE_TEXT, url: PAGE_URL }).catch(() => {});
+    } else {
+      copyLink();
+    }
+  });
 
   // Messenger : ouvre directement l'application sur téléphone
   document.getElementById('msBtn').addEventListener('click', () => {
