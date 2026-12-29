@@ -42,6 +42,8 @@ export default function ChatRoom() {
   const recTimer    = useRef(null);
   const fileRef     = useRef(null);
   const camRef      = useRef(null);
+  const camVidRef   = useRef(null);
+  const [camMenu, setCamMenu] = useState(false);
   const [viewer, setViewer] = useState(null);
 
   // ── Mode éphémère ──
@@ -56,18 +58,10 @@ export default function ChatRoom() {
     return () => clearInterval(t);
   }, [hasTimer]);
 
-  // function ephLabel(m) {
-  //   if (!m.ephemeral) return '';
-  //   if (!m.expiresAt) return '⏱';
-  //   const s = Math.max(0, Math.ceil((new Date(m.expiresAt) - now) / 1000));
-  //   return `⏱ ${s}s`;
-  // }
   function ephLabel(m) {
     if (!m.ephemeral) return '';
     if (!m.expiresAt) return '⏱';
-    const s = Math.max(0, Math.round((new Date(m.expiresAt) - now) / 1000));
-    if (s >= 3600) return `⏱ ${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`;
-    if (s >= 120) return `⏱ ${Math.floor(s / 60)} min`;
+    const s = Math.max(0, Math.ceil((new Date(m.expiresAt) - now) / 1000));
     return `⏱ ${s}s`;
   }
 
@@ -176,7 +170,7 @@ export default function ChatRoom() {
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
   useEffect(() => {
-    const h = () => { setMenuMsg(null); setReactMenu(null); };
+    const h = () => { setMenuMsg(null); setReactMenu(null); setCamMenu(false); };
     document.addEventListener('click', h);
     return () => document.removeEventListener('click', h);
   }, []);
@@ -232,6 +226,26 @@ export default function ChatRoom() {
         createdAt: new Date().toISOString(), readBy: [user._id]
       }]);
       const s = getSocket(); if (s) s.emit('send_message', { chatId: id, type: 'image', mediaData: encrypt(b64), encryptedContent: '', fileName: file.name, tempId });
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }
+
+  function handleVideoUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file || !socket) return;
+    if (file.size > 3 * 1024 * 1024) { alert("Vidéo trop lourde (3 Mo maximum)"); e.target.value = ''; return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const b64 = reader.result;
+      const tempId = 'tmp_vid_' + Date.now();
+      setMessages(prev => [...prev, {
+        _id: tempId, tempId, chat: id, type: 'video',
+        sender: { _id: user._id, username: user.username, avatar: user.avatar },
+        mediaData: b64, encryptedContent: '',
+        createdAt: new Date().toISOString(), readBy: [user._id]
+      }]);
+      const s = getSocket(); if (s) s.emit('send_message', { chatId: id, type: 'video', mediaData: encrypt(b64), encryptedContent: '', tempId });
     };
     reader.readAsDataURL(file);
     e.target.value = '';
@@ -371,7 +385,7 @@ export default function ChatRoom() {
       {(myEphemeral || (other && chat?.ephemeralModes?.[other._id] === true)) && (
         <div className={`ephemeral-banner ${myEphemeral ? 'mine' : ''}`}>
           ⏱ {myEphemeral
-            ? 'Mode éphémère activé : tes messages disparaîtront 30 s après lecture ou 30 min s’ils ne sont pas lus'
+            ? 'Mode éphémère activé : tes messages disparaîtront 30 s après lecture'
             : `${other.username} est en mode éphémère`}
         </div>
       )}
@@ -390,7 +404,7 @@ export default function ChatRoom() {
           const self      = isSelf(msg);
           const showAv    = showAvatar(messages, i);
           const content   = msg.type === 'text' ? decrypt(msg.encryptedContent) : '';
-          const media     = (msg.type === 'image' || msg.type === 'audio')
+          const media     = (msg.type === 'image' || msg.type === 'audio' || msg.type === 'video')
             ? (msg.mediaData?.startsWith('data:') ? msg.mediaData : decrypt(msg.mediaData)) : '';
           const isTemp    = msg._id?.startsWith('tmp_');
           const menuOpen  = menuMsg === msg._id;
@@ -429,6 +443,9 @@ export default function ChatRoom() {
                     )}
                     {viewer === media && msg.type === 'image' && (
                       <ImageViewer src={media} onClose={() => setViewer(null)}/>
+                    )}
+                    {msg.type === 'video' && media && (
+                      <video src={media} controls playsInline className="msg-video"/>
                     )}
                     {msg.type === 'audio' && media && (
                       <div className="msg-audio">
@@ -533,6 +550,7 @@ export default function ChatRoom() {
         <form className="chatroom-input-area" onSubmit={sendText}>
           <input ref={fileRef} type="file" accept="image/*,image/gif" style={{display:'none'}} onChange={handleImageUpload}/>
           <input ref={camRef} type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleImageUpload}/>
+          <input ref={camVidRef} type="file" accept="video/*" capture="environment" style={{display:'none'}} onChange={handleVideoUpload}/>
           <div className="input-wrap">
             <button type="button" className={`btn-icon input-action ephemeral-toggle ${myEphemeral ? 'active' : ''}`}
               onClick={toggleEphemeral} title={myEphemeral ? 'Désactiver le mode éphémère' : 'Activer le mode éphémère'}>
@@ -540,11 +558,20 @@ export default function ChatRoom() {
                 <circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 15 15"/><line x1="9" y1="2" x2="15" y2="2"/>
               </svg>
             </button>
-            <button type="button" className="btn-icon input-action" onClick={() => camRef.current?.click()} title="Prendre une photo">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
-              </svg>
-            </button>
+            <div className="cam-wrap">
+              <button type="button" className="btn-icon input-action"
+                onClick={e => { e.stopPropagation(); setCamMenu(o => !o); }} title="Appareil photo">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
+                </svg>
+              </button>
+              {camMenu && (
+                <div className="cam-menu" onClick={e => e.stopPropagation()}>
+                  <button type="button" onClick={() => { setCamMenu(false); camRef.current?.click(); }}>📷 Photo</button>
+                  <button type="button" onClick={() => { setCamMenu(false); camVidRef.current?.click(); }}>🎬 Vidéo</button>
+                </div>
+              )}
+            </div>
             <button type="button" className="btn-icon input-action" onClick={() => fileRef.current?.click()} title="Image">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
