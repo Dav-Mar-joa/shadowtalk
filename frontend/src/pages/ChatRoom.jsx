@@ -8,6 +8,7 @@ import UserAvatar          from '../components/layout/UserAvatar';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import OnlineDot           from '../components/layout/OnlineDot';
 import './ChatRoom.css';
+import ImageViewer from '../components/layout/ImageViewer';
 import { getAvatarDisplay } from '../utils/avatars';
 
 const REACTIONS = ['❤️','😂','👍','😮','😢','🔥'];
@@ -40,6 +41,7 @@ export default function ChatRoom() {
   const audioChunks = useRef([]);
   const recTimer    = useRef(null);
   const fileRef     = useRef(null);
+  const [viewer, setViewer] = useState(null);
 
   useEffect(() => { idRef.current = id; }, [id]);
 
@@ -347,9 +349,16 @@ export default function ChatRoom() {
                     onClick={e => { e.stopPropagation(); if (!isTemp) setMenuMsg(menuOpen ? null : msg._id); }}
                   >
                     {msg.type === 'text' && <span>{content}</span>}
-                    {msg.type === 'image' && media && (
+                    {/* {msg.type === 'image' && media && (
                       <img src={media} alt="img" className="msg-image"
                         onClick={e => { e.stopPropagation(); window.open(media); }}/>
+                    )} */}
+                     {msg.type === 'image' && media && (
+                      <img src={media} alt="img" className="msg-image"
+                        onClick={e => { e.stopPropagation(); setViewer(media); }}/>
+                    )}
+                    {viewer === media && msg.type === 'image' && (
+                      <ImageViewer src={media} onClose={() => setViewer(null)}/>
                     )}
                     {msg.type === 'audio' && media && (
                       <div className="msg-audio">
