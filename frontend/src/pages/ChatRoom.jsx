@@ -41,6 +41,7 @@ export default function ChatRoom() {
   const audioChunks = useRef([]);
   const recTimer    = useRef(null);
   const fileRef     = useRef(null);
+  const camRef      = useRef(null);
   const [viewer, setViewer] = useState(null);
 
   // ── Mode éphémère ──
@@ -531,11 +532,17 @@ export default function ChatRoom() {
       {!recording && (
         <form className="chatroom-input-area" onSubmit={sendText}>
           <input ref={fileRef} type="file" accept="image/*,image/gif" style={{display:'none'}} onChange={handleImageUpload}/>
+          <input ref={camRef} type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleImageUpload}/>
           <div className="input-wrap">
             <button type="button" className={`btn-icon input-action ephemeral-toggle ${myEphemeral ? 'active' : ''}`}
               onClick={toggleEphemeral} title={myEphemeral ? 'Désactiver le mode éphémère' : 'Activer le mode éphémère'}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 15 15"/><line x1="9" y1="2" x2="15" y2="2"/>
+              </svg>
+            </button>
+            <button type="button" className="btn-icon input-action" onClick={() => camRef.current?.click()} title="Prendre une photo">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
               </svg>
             </button>
             <button type="button" className="btn-icon input-action" onClick={() => fileRef.current?.click()} title="Image">
