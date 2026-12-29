@@ -6,7 +6,7 @@ const s = new mongoose.Schema({
   sender:           { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   encryptedContent: { type: String, default: '' },
   // Type : text | image | audio | file
-  type:             { type: String, enum: ['text','image','audio','file'], default: 'text' },
+  type:             { type: String, enum: ['text','image','audio','video','file'], default: 'text' },
   // Pour images/audio : base64 chiffré ou URL
   mediaData:        { type: String, default: '' },
   fileName:         { type: String, default: '' },
