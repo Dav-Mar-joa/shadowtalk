@@ -26,7 +26,8 @@ export default function VideoRecorder({ onDone, onCancel }) {
     let cancelled = false;
     navigator.mediaDevices.getUserMedia({
       // video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } },
-      video: { facingMode: 'environment', width: { ideal: 360 }, height: { ideal: 640 }, frameRate: { ideal: 15, max: 20 } },
+      // video: { facingMode: 'environment', width: { ideal: 360 }, height: { ideal: 640 }, frameRate: { ideal: 15, max: 20 } },
+        video: { facingMode: 'environment', width: { ideal: 480 }, height: { ideal: 854 }, frameRate: { ideal: 15, max: 15 } },
       audio: true
     }).then(stream => {
       if (cancelled) { stream.getTracks().forEach(t => t.stop()); return; }
