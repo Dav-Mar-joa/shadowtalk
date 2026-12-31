@@ -5,6 +5,7 @@ import { getAvatarEmoji } from '../utils/avatars';
 import { useAuth }   from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import UserAvatar from '../components/layout/UserAvatar';
+import PostComments from '../components/layout/PostComments';
 import './FeedPage.css';
 import { getAvatarDisplay } from '../utils/avatars';
 
@@ -15,7 +16,7 @@ function safeUrl(url) {
   return /^https?:\/\//i.test(url || '') ? url : '#';
 }
 
-function ReactionBar({ reactions = {}, userId, onReact, small = false }) {
+function ReactionBar({ reactions = {}, userId, onReact }) {
   const obj = reactions instanceof Map ? Object.fromEntries(reactions) : (reactions || {});
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -30,15 +31,13 @@ function ReactionBar({ reactions = {}, userId, onReact, small = false }) {
 
   return (
     <div className="reaction-bar" ref={ref}>
-      {/* Bouton ajouter réaction */}
       <button
-        className={`react-add-btn ${small ? 'react-add-sm' : ''}`}
+        className="react-add-btn"
         onClick={e => { e.stopPropagation(); setOpen(o => !o); }}
       >
         {total > 0 ? '😊 +' : '😊'}
       </button>
 
-      {/* Picker */}
       {open && (
         <div className="reaction-picker-feed" onClick={e => e.stopPropagation()}>
           {REACTIONS.map(emoji => {
@@ -55,7 +54,6 @@ function ReactionBar({ reactions = {}, userId, onReact, small = false }) {
         </div>
       )}
 
-      {/* Réactions existantes */}
       {Object.entries(obj).map(([emoji, users]) =>
         users?.length > 0 && (
           <button key={emoji}
@@ -125,11 +123,18 @@ export default function FeedPage() {
     await apiDirect(`/posts/${postId}/react`, { method:'POST', body: JSON.stringify({ emoji }) });
   }
 
-  async function submitComment(postId) {
+  // Commentaire de premier niveau (parentId = null) ou réponse (parentId = id du commentaire)
+  async function submitComment(postId, text, parentId = null) {
+    const content = (text || '').trim();
+    if (!content) return;
+    await post(`/posts/${postId}/comment`, { content, parentId });
+  }
+
+  async function submitTopComment(postId) {
     const content = commenting[postId]?.trim();
     if (!content) return;
     try {
-      await post(`/posts/${postId}/comment`, { content });
+      await submitComment(postId, content, null);
       setCommenting(prev => ({ ...prev, [postId]: '' }));
     } catch(e) { console.error(e); }
   }
@@ -224,6 +229,7 @@ export default function FeedPage() {
           const commentText  = commenting[p._id] || '';
           const isOwner      = (p.author?._id || p.author) === user._id;
           const reactions    = p.reactions instanceof Map ? Object.fromEntries(p.reactions) : (p.reactions || {});
+          const nbComments   = (p.comments || []).filter(c => !c.deleted).length;
 
           return (
             <div key={p._id} className="post-card fade-up" style={{animationDelay:`${idx*0.04}s`}}>
@@ -247,58 +253,37 @@ export default function FeedPage() {
               {p.content && <p className="post-content">{p.content}</p>}
               {renderUrl(p)}
 
-              {/* ✅ Réactions sur le post */}
+              {/* Réactions sur le post */}
               <div className="post-reactions-area">
                 <ReactionBar
                   reactions={reactions}
                   userId={user._id}
                   onReact={emoji => reactPost(p._id, emoji)}
                 />
-                {/* Bouton commentaires */}
                 <button className="action-btn"
                   onClick={() => setExpanded(prev=>({...prev,[p._id]:!prev[p._id]}))}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                   </svg>
-                  <span>{p.comments?.length || 0}</span>
+                  <span>{nbComments}</span>
                 </button>
               </div>
 
-              {/* Commentaires */}
+              {/* Commentaires et réponses */}
               {commentsOpen && (
                 <div className="post-comments fade-in">
-                  {p.comments?.map(c => {
-                    const isCommentOwner = (c.author?._id||c.author) === user._id;
-                    const cReactions = c.reactions instanceof Map ? Object.fromEntries(c.reactions) : (c.reactions || {});
-                    return (
-                      <div key={c._id} className="comment-row">
-                        <UserAvatar user={resolveUser(c.author)} size="sm" onClick={() => navigate(`/user/${c.author?._id}`)}/>
-                        <div className="comment-body">
-                          <span className="comment-author">@{resolveUser(c.author)?.username}</span>
-                          <span className="comment-text">{c.content}</span>
-                          {/* ✅ Réactions sur commentaire */}
-                          <div className="comment-reactions">
-                            <ReactionBar
-                              reactions={cReactions}
-                              userId={user._id}
-                              onReact={emoji => reactComment(p._id, c._id, emoji)}
-                              small
-                            />
-                          </div>
-                          <span className="comment-time">{timeAgo(c.createdAt)}</span>
-                        </div>
-                        {isCommentOwner && (
-                          <button className="btn-icon comment-del"
-                            onClick={() => deleteComment(p._id, c._id)}>✕</button>
-                        )}
-                      </div>
-                    );
-                  })}
+                  <PostComments
+                    comments={p.comments || []}
+                    userId={user._id}
+                    onReact={(cid, emoji) => reactComment(p._id, cid, emoji)}
+                    onDelete={cid => deleteComment(p._id, cid)}
+                    onReply={(parentId, text) => submitComment(p._id, text, parentId)}
+                  />
                   <div className="comment-input-row">
                     <UserAvatar user={user} size="sm"/>
                     <input value={commentText}
                       onChange={e => setCommenting(prev=>({...prev,[p._id]:e.target.value}))}
-                      onKeyDown={e => { if(e.key==='Enter'){e.preventDefault();submitComment(p._id);}}}
+                      onKeyDown={e => { if(e.key==='Enter'){e.preventDefault();submitTopComment(p._id);}}}
                       placeholder="Commenter... (Entrée)" style={{padding:'7px 12px',fontSize:12}}/>
                   </div>
                 </div>

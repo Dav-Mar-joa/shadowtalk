@@ -4,8 +4,12 @@ const { decrypt }   = require('../utils/crypto');
 
 const commentSchema = new mongoose.Schema({
   author:    { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  content:   { type: String, required: true, maxlength: 500 },
-  reactions: { type: Map, of: [String], default: {} }
+  content:   { type: String, default: '', maxlength: 500 },
+  reactions: { type: Map, of: [String], default: {} },
+  // Réponses : id du commentaire parent (null = commentaire de premier niveau)
+  parentId:  { type: mongoose.Schema.Types.ObjectId, default: null },
+  // Commentaire supprimé mais conservé car il a encore des réponses
+  deleted:   { type: Boolean, default: false }
 }, { timestamps: true });
 
 // Chiffre le contenu des commentaires à l'écriture (subdocument)
