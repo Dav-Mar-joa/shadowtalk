@@ -25,9 +25,7 @@ export default function VideoRecorder({ onDone, onCancel }) {
   useEffect(() => {
     let cancelled = false;
     navigator.mediaDevices.getUserMedia({
-      // video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } },
-      // video: { facingMode: 'environment', width: { ideal: 360 }, height: { ideal: 640 }, frameRate: { ideal: 15, max: 20 } },
-        video: { facingMode: 'environment', width: { ideal: 480 }, height: { ideal: 854 }, frameRate: { ideal: 15, max: 15 } },
+      video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } },
       audio: true
     }).then(stream => {
       if (cancelled) { stream.getTracks().forEach(t => t.stop()); return; }
@@ -62,14 +60,12 @@ export default function VideoRecorder({ onDone, onCancel }) {
     setError('');
     const mime = ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
       .find(t => MediaRecorder.isTypeSupported(t)) || '';
-    const options = { videoBitsPerSecond: 250000 };
+    const options = { videoBitsPerSecond: 400000 };
     if (mime) options.mimeType = mime;
 
     const mr = new MediaRecorder(stream, options);
     recRef.current = mr;
-    // mimeRef.current = mr.mimeType || mime || 'video/webm';
-        // Garder seulement le type de base (sans codecs) : la virgule des codecs casse l'adresse de la vidéo
-    mimeRef.current = (mr.mimeType || mime || 'video/webm').split(';')[0];
+    mimeRef.current = mr.mimeType || mime || 'video/webm';
     chunks.current = [];
     // timeslice : des morceaux arrivent pendant l'enregistrement (évite les fichiers vides)
     mr.ondataavailable = e => { if (e.data && e.data.size) chunks.current.push(e.data); };

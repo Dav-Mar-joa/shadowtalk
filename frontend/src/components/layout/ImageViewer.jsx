@@ -21,7 +21,7 @@ export default function ImageViewer({ src, onClose }) {
       <style>{`
         .image-viewer {
           position: fixed; inset: 0; z-index: 1000;
-          background: rgba(0,0,0,1);
+          background: rgba(0,0,0,.92);
           display: flex; flex-direction: column; align-items: center; justify-content: center;
           padding: 16px; gap: 14px; cursor: zoom-out;
         }

@@ -99,7 +99,6 @@
   /* Toujours visible même avec le clavier */
   position: relative;
   z-index: 10;
-  
 }
 
 .input-wrap {
@@ -165,7 +164,6 @@
 
   .chatroom {
     height: 100%;
-    /* ✅ Utilise dvh pour s'adapter au clavier virtuel */
     display: flex;
     flex-direction: column;
     padding-bottom : 60px;
@@ -181,21 +179,19 @@
     -webkit-overflow-scrolling: touch;
   }
 
-  /* ✅ Input toujours visible en bas — ne se cache pas sous le clavier */
+  /* Input toujours visible en bas — ne se cache pas sous le clavier */
   .chatroom-input-area {
     padding: 8px 10px;
-    /* ✅ safe-area pour les téléphones avec barre de navigation */
     padding-bottom: max(8px, env(safe-area-inset-bottom, 8px));
     flex-shrink: 0;
     background: var(--bg-deep);
-    /* ❌ PAS de margin-bottom — ça pousse l'input sous la bottom nav */
   }
 
   .input-wrap { padding: 5px 5px 5px 10px; }
   .input-action { padding: 5px; }
 
   .msg-input {
-    font-size: 16px; /* ✅ 16px = empêche le zoom auto iOS */
+    font-size: 16px; /* 16px = empêche le zoom auto iOS */
     min-height: 20px;
     max-height: 80px;
   }
@@ -216,3 +212,43 @@
     top: auto;
   }
 }
+
+/* ── Commentaires sur les messages ── */
+.msg-comments { margin-top: 4px; display: flex; flex-direction: column; gap: 3px; }
+.msg-comment {
+  font-size: 12px; color: var(--text-2); background: rgba(255,255,255,.04);
+  border-radius: 8px; padding: 4px 8px; max-width: 260px; word-break: break-word;
+}
+.msg-comment b { color: var(--accent); font-weight: 700; }
+.msg-comment-form { display: flex; gap: 6px; margin-top: 6px; }
+.msg-comment-form input {
+  flex: 1; min-width: 0; padding: 7px 10px; font-size: 13px;
+  background: var(--bg-surface, #12141f); border: 1px solid var(--border, rgba(255,255,255,.08));
+  border-radius: 10px; color: var(--text-1, #eaecf5); font-family: inherit;
+}
+.msg-comment-form button {
+  padding: 6px 10px; border-radius: 10px; border: none; cursor: pointer;
+  background: var(--accent, #7c5cfc); color: #fff; font-size: 12px; font-weight: 700;
+}
+.msg-comment-form button[type="button"] { background: transparent; color: var(--text-3, #6d7189); }
+.msg-comment-form button:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ── Fil de commentaires : likes, réponses, suppression ── */
+.cm-node { display: flex; flex-direction: column; gap: 3px; }
+.cm-bubble {
+  font-size: 12px; color: var(--text-2); background: rgba(255,255,255,.04);
+  border-radius: 8px; padding: 4px 8px; max-width: 260px; word-break: break-word;
+}
+.cm-bubble b { color: var(--accent); font-weight: 700; }
+.cm-actions { display: flex; gap: 10px; padding-left: 6px; }
+.cm-actions button {
+  background: none; border: none; color: var(--text-3, #6d7189);
+  font-size: 11px; cursor: pointer; padding: 2px 0; font-family: inherit;
+}
+.cm-actions button.on { color: #e46258; }
+.cm-actions button.del { color: #ff4466; }
+.reply-hint {
+  font-size: 11px; color: var(--text-3, #6d7189); display: flex; align-items: center; gap: 6px;
+  margin-top: 6px;
+}
+.reply-hint button { background: none; border: none; color: var(--text-3); cursor: pointer; }
