@@ -10,9 +10,23 @@ import OnlineDot           from '../components/layout/OnlineDot';
 import './ChatRoom.css';
 import ImageViewer from '../components/layout/ImageViewer';
 import VideoRecorder from '../components/layout/VideoRecorder';
+import MessageComments from '../components/layout/MessageComments';
 import { getAvatarDisplay } from '../utils/avatars';
 
 const REACTIONS = ['❤️','😂','👍','😮','😢','🔥'];
+
+// Compte à rebours isolé : seul ce petit composant se re-rend chaque seconde
+function EphCountdown({ expiresAt, plain = false }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!expiresAt) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [expiresAt]);
+  if (!expiresAt) return plain ? '' : '⏱';
+  const s = Math.max(0, Math.ceil((new Date(expiresAt) - now) / 1000));
+  return plain ? s : `⏱ ${s}s`;
+}
 
 
 
@@ -29,6 +43,9 @@ export default function ChatRoom() {
   const [loading,    setLoading]    = useState(true);
   const [typing,     setTyping]     = useState(null);
   const [menuMsg,    setMenuMsg]    = useState(null);
+  const [commentFor, setCommentFor] = useState(null);
+  const [commentText, setCommentText] = useState('');
+  const [replyTo, setReplyTo] = useState(null);
   const [reactMenu,  setReactMenu]  = useState(null);
   const [recording,  setRecording]  = useState(false);
   const [recSec,     setRecSec]     = useState(0);
@@ -48,24 +65,19 @@ export default function ChatRoom() {
   const [recVideo, setRecVideo] = useState(false);
   const [viewer, setViewer] = useState(null);
 
+  // Cache : chaque média n'est déchiffré qu'une seule fois
+  const mediaCache = useRef(new Map());
+  function getMedia(msg) {
+    if (!msg.mediaData) return '';
+    if (msg.mediaData.startsWith('data:')) return msg.mediaData;
+    const key = msg._id + ':' + msg.mediaData.length;
+    if (!mediaCache.current.has(key)) mediaCache.current.set(key, decrypt(msg.mediaData));
+    return mediaCache.current.get(key);
+  }
+
   // ── Mode éphémère ──
   const ackedRef = useRef(new Set());            // messages déjà signalés comme lus
-  const [now, setNow] = useState(Date.now());    // horloge pour le compte à rebours
   const myEphemeral = chat?.ephemeralModes?.[user._id] === true;
-  const hasTimer = messages.some(m => m.ephemeral && m.expiresAt);
-
-  useEffect(() => {
-    if (!hasTimer) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [hasTimer]);
-
-  function ephLabel(m) {
-    if (!m.ephemeral) return '';
-    if (!m.expiresAt) return '⏱';
-    const s = Math.max(0, Math.ceil((new Date(m.expiresAt) - now) / 1000));
-    return `⏱ ${s}s`;
-  }
 
   async function toggleEphemeral() {
     const next = !myEphemeral;
@@ -156,6 +168,25 @@ export default function ChatRoom() {
       setMessages(prev => prev.map(m => m._id === messageId
         ? { ...m, readAt: new Date().toISOString(), expiresAt } : m)));
     return () => { socket.off('ephemeral_mode'); socket.off('message_read'); };
+  }, [socket]);
+
+  // Commentaires : ajout, likes, suppression en temps réel
+  useEffect(() => {
+    if (!socket) return;
+    socket.on('message_commented', ({ messageId, comment }) =>
+      setMessages(prev => prev.map(m => m._id === messageId
+        ? { ...m, comments: [...(m.comments || []), comment] } : m)));
+    socket.on('message_comment_liked', ({ messageId, commentId, likes }) =>
+      setMessages(prev => prev.map(m => m._id === messageId
+        ? { ...m, comments: (m.comments || []).map(c => c._id === commentId ? { ...c, likes } : c) } : m)));
+    socket.on('message_comments_removed', ({ messageId, commentIds }) =>
+      setMessages(prev => prev.map(m => m._id === messageId
+        ? { ...m, comments: (m.comments || []).filter(c => !commentIds.includes(c._id)) } : m)));
+    return () => {
+      socket.off('message_commented');
+      socket.off('message_comment_liked');
+      socket.off('message_comments_removed');
+    };
   }, [socket]);
 
   // Signale au serveur les messages éphémères reçus (une seule fois par message)
@@ -252,7 +283,8 @@ export default function ChatRoom() {
     reader.readAsDataURL(file);
     e.target.value = '';
   }
-    // Vidéo enregistrée dans l'app (max 30 s) : envoi comme les autres médias
+
+  // Vidéo enregistrée dans l'app (max 30 s) : envoi comme les autres médias
   function sendVideoBlob(blob) {
     setRecVideo(false);
     if (!socket) return;
@@ -329,6 +361,33 @@ export default function ChatRoom() {
   async function deleteChat() {
     if (!confirm('Supprimer ce chat et tous les messages ?')) return;
     await apiDirect(`/chats/${id}`, { method: 'DELETE' });
+  }
+
+  async function submitComment(msgId) {
+    const content = commentText.trim();
+    if (!content) return;
+    const parentId = replyTo && replyTo.msgId === msgId ? replyTo.id : null;
+    try {
+      await apiDirect(`/messages/${msgId}/comment`, {
+        method: 'POST', body: JSON.stringify({ content, parentId })
+      });
+      setCommentText('');
+      setCommentFor(null);
+      setReplyTo(null);
+    } catch (e) { console.error(e); }
+  }
+
+  async function likeComment(msgId, commentId) {
+    try {
+      await apiDirect(`/messages/${msgId}/comments/${commentId}/like`, { method: 'POST' });
+    } catch (e) { console.error(e); }
+  }
+
+  async function deleteComment(msgId, commentId) {
+    if (!confirm('Supprimer ce commentaire et ses réponses ?')) return;
+    try {
+      await apiDirect(`/messages/${msgId}/comments/${commentId}`, { method: 'DELETE' });
+    } catch (e) { console.error(e); }
   }
 
   function isSelf(msg) { return (msg.sender?._id || msg.sender) === user._id; }
@@ -426,7 +485,7 @@ export default function ChatRoom() {
           const showAv    = showAvatar(messages, i);
           const content   = msg.type === 'text' ? decrypt(msg.encryptedContent) : '';
           const media     = (msg.type === 'image' || msg.type === 'audio' || msg.type === 'video')
-            ? (msg.mediaData?.startsWith('data:') ? msg.mediaData : decrypt(msg.mediaData)) : '';
+            ? getMedia(msg) : '';
           const isTemp    = msg._id?.startsWith('tmp_');
           const menuOpen  = menuMsg === msg._id;
           const reactOpen = reactMenu === msg._id;
@@ -466,7 +525,7 @@ export default function ChatRoom() {
                       <ImageViewer src={media} onClose={() => setViewer(null)}/>
                     )}
                     {msg.type === 'video' && media && (
-                      <video src={media} controls playsInline className="msg-video"/>
+                      <video src={media} controls playsInline preload="metadata" className="msg-video"/>
                     )}
                     {msg.type === 'audio' && media && (
                       <div className="msg-audio">
@@ -499,6 +558,10 @@ export default function ChatRoom() {
                         onClick={e => { e.stopPropagation(); setReactMenu(msg._id); setMenuMsg(null); }}>
                         😊 Réagir
                       </button>
+                      <button className="msg-menu-btn"
+                        onClick={e => { e.stopPropagation(); setCommentFor(msg._id); setMenuMsg(null); }}>
+                        💬 Commenter
+                      </button>
                       {self && (
                         <button className="msg-menu-btn delete" onClick={() => deleteMessage(msg._id)}>
                           🗑️ Supprimer
@@ -525,9 +588,35 @@ export default function ChatRoom() {
                   )}
                 </div>
 
+                {/* Commentaires */}
+                <MessageComments
+                  comments={msg.comments || []}
+                  userId={user._id}
+                  onLike={cid => likeComment(msg._id, cid)}
+                  onReply={c => { setReplyTo({ msgId: msg._id, id: c._id, username: c.author?.username }); setCommentFor(msg._id); }}
+                  onDelete={cid => deleteComment(msg._id, cid)}
+                />
+                {commentFor === msg._id && (
+                  <>
+                    {replyTo && replyTo.msgId === msg._id && (
+                      <div className="reply-hint">
+                        ↳ Réponse à <b>{replyTo.username}</b>
+                        <button type="button" onClick={() => setReplyTo(null)}>✕</button>
+                      </div>
+                    )}
+                    <form className="msg-comment-form" onSubmit={e => { e.preventDefault(); submitComment(msg._id); }}>
+                      <input autoFocus value={commentText} maxLength={300}
+                        onChange={e => setCommentText(e.target.value)}
+                        placeholder={replyTo && replyTo.msgId === msg._id ? 'Ta réponse...' : 'Ton commentaire...'}/>
+                      <button type="submit" disabled={!commentText.trim()}>Envoyer</button>
+                      <button type="button" onClick={() => { setCommentFor(null); setCommentText(''); setReplyTo(null); }}>✕</button>
+                    </form>
+                  </>
+                )}
+
                 {/* Meta */}
                 <div className="msg-meta">
-                  {msg.ephemeral && <span className="eph-badge">{ephLabel(msg)}</span>}
+                  {msg.ephemeral && <span className="eph-badge"><EphCountdown expiresAt={msg.expiresAt}/></span>}
                   <span className="msg-time">{formatTime(msg.createdAt)}</span>
                   {self && !isTemp && (
                     <span className={`msg-read ${isRead(msg)?'read':''}`}>
@@ -592,7 +681,6 @@ export default function ChatRoom() {
               {camMenu && (
                 <div className="cam-menu" onClick={e => e.stopPropagation()}>
                   <button type="button" onClick={() => { setCamMenu(false); camRef.current?.click(); }}>📷 Photo</button>
-                  {/* <button type="button" onClick={() => { setCamMenu(false); camVidRef.current?.click(); }}>🎬 Vidéo</button> */}
                   <button type="button" onClick={() => { setCamMenu(false); setRecVideo(true); }}>🎬 Vidéo</button>
                 </div>
               )}
