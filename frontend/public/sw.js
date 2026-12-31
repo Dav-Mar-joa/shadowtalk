@@ -1,5 +1,5 @@
 // ◈ ShadowTalk Service Worker v3
-const CACHE_NAME  = 'shadowtalk-v3';
+const CACHE_NAME  = 'shadowtalk-v4';
 const PRECACHE    = ['/', '/manifest.json', '/icon-192.png', '/badge-72.png'];
 
 // ── Install ────────────────────────────────────────────────
@@ -20,12 +20,48 @@ self.addEventListener('activate', event => {
   );
 });
 
-// ── Fetch : Network first, cache fallback ──────────────────
+// // ── Fetch : Network first, cache fallback ──────────────────
+// self.addEventListener('fetch', event => {
+//   if (event.request.method !== 'GET') return;
+//   if (event.request.url.includes('/api/')) return;
+//   if (event.request.url.includes('socket.io')) return;
+
+//   event.respondWith(
+//     fetch(event.request)
+//       .then(res => {
+//         if (res.ok) {
+//           const clone = res.clone();
+//           caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+//         }
+//         return res;
+//       })
+//       .catch(() => caches.match(event.request))
+//   );
+// });
+
+// ── Fetch ──────────────────────────────────────────────────
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   if (event.request.url.includes('/api/')) return;
   if (event.request.url.includes('socket.io')) return;
 
+  // Ouverture de l'app ou d'une page : toujours l'accueil (l'app gère les pages elle-même)
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch('/', { cache: 'no-store' })
+        .then(res => {
+          if (res.ok) {
+            caches.open(CACHE_NAME).then(cache => cache.put('/', res.clone()));
+            return res;
+          }
+          return caches.match('/') || res;
+        })
+        .catch(() => caches.match('/'))
+    );
+    return;
+  }
+
+  // Autres fichiers (images, scripts) : réseau d'abord, cache en secours
   event.respondWith(
     fetch(event.request)
       .then(res => {
