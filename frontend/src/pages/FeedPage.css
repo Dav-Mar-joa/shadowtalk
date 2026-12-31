@@ -196,14 +196,14 @@
 .pc-picker button { background: transparent; border: none; font-size: 16px; cursor: pointer; padding: 3px; border-radius: 6px; }
 .pc-picker button:hover { background: var(--bg-hover, rgba(255,255,255,.06)); }
 .pc-picker button.active { background: var(--accent-lo, rgba(124,92,252,.18)); }
-.pc-reply-form { display: flex; gap: 6px; padding-left: 6px; margin-top: 4px; }
+.pc-reply-form { display: flex; gap: 6px; padding-left: 30px; margin-top: 4px; }
 .pc-reply-form input {
   flex: 1; min-width: 0; padding: 6px 10px; font-size: 12px;
   background: var(--bg-surface, #12141f); border: 1px solid var(--border, rgba(255,255,255,.08));
   border-radius: 10px; color: var(--text-1, #eaecf5); font-family: inherit;
 }
 .pc-reply-form button {
-  padding: 5px 10px; border-radius: 10px; border: none; cursor: pointer;
+  padding: 5px 30px; border-radius: 10px; border: none; cursor: pointer;
   background: var(--accent, #7c5cfc); color: #fff; font-size: 11px; font-weight: 700;
 }
 .pc-reply-form button[type="button"] { background: transparent; color: var(--text-3, #6d7189); }
