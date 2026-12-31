@@ -252,3 +252,22 @@
   margin-top: 6px;
 }
 .reply-hint button { background: none; border: none; color: var(--text-3); cursor: pointer; }
+
+/* ── Réactions sur les commentaires ── */
+.cm-reactions { display: flex; flex-wrap: wrap; gap: 4px; padding-left: 4px; }
+.cm-chip {
+  font-size: 11px; padding: 1px 6px; border-radius: 10px; cursor: pointer;
+  background: var(--bg-raised, #1a1d2b); border: 1px solid var(--border, rgba(255,255,255,.08));
+  color: var(--text-2, #a7abc2);
+}
+.cm-chip.mine { border-color: var(--accent, #7c5cfc); background: var(--accent-lo, rgba(124,92,252,.18)); color: var(--accent, #7c5cfc); }
+.cm-picker {
+  display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 6px;
+  max-width: 260px; background: var(--bg-raised, #1a1d2b); border: 1px solid var(--border-hi, rgba(255,255,255,.14));
+  border-radius: 12px; margin-top: 4px;
+}
+.cm-picker button {
+  background: transparent; border: none; font-size: 16px; cursor: pointer; padding: 3px; border-radius: 6px;
+}
+.cm-picker button:hover { background: var(--bg-hover, rgba(255,255,255,.06)); }
+.cm-picker button.active { background: var(--accent-lo, rgba(124,92,252,.18)); }

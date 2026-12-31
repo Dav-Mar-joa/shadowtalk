@@ -152,7 +152,8 @@ router.post('/:messageId/comment', auth, async (req, res) => {
     const author = await User.findById(req.userId).select('username');
     const comment = {
       _id: added._id, content, createdAt: added.createdAt,
-      parentId: parent ? parent._id : null, likes: [],
+      // parentId: parent ? parent._id : null, likes: [],
+      parentId: parent ? parent._id : null, likes: [], reactions: {},
       author: { _id: req.userId, username: author?.username }
     };
     req.io?.to('c:' + msg.chat).emit('message_commented', { messageId: String(msg._id), comment });
@@ -160,9 +161,37 @@ router.post('/:messageId/comment', auth, async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
-// ❤️ Aimer / retirer le like d'un commentaire
-router.post('/:messageId/comments/:commentId/like', auth, async (req, res) => {
+// // ❤️ Aimer / retirer le like d'un commentaire
+// router.post('/:messageId/comments/:commentId/like', auth, async (req, res) => {
+//   try {
+//     const msg = await Message.findById(req.params.messageId);
+//     if (!msg || msg.deleted) return res.status(404).json({ error: 'Message introuvable' });
+//     const chat = await Chat.findOne({ _id: msg.chat, members: req.userId });
+//     if (!chat) return res.status(403).json({ error: 'Accès refusé' });
+//     const c = msg.comments.id(req.params.commentId);
+//     if (!c) return res.status(404).json({ error: 'Commentaire introuvable' });
+
+//     const uid = req.userId;
+//     if (c.likes.some(u => String(u) === uid)) {
+//       c.likes = c.likes.filter(u => String(u) !== uid);
+//     } else {
+//       c.likes.push(uid);
+//     }
+//     await msg.save();
+//     req.io?.to('c:' + msg.chat).emit('message_comment_liked', {
+//       messageId: String(msg._id),
+//       commentId: String(c._id),
+//       likes: c.likes.map(String)
+//     });
+//     res.json({ ok: true });
+//   } catch(e) { res.status(500).json({ error: e.message }); }
+// });
+
+// 😊 Réagir à un commentaire avec n'importe quel émoji (une seule réaction par personne)
+router.post('/:messageId/comments/:commentId/react', auth, async (req, res) => {
   try {
+    const { emoji } = req.body || {};
+    if (!emoji) return res.status(400).json({ error: 'Emoji requis' });
     const msg = await Message.findById(req.params.messageId);
     if (!msg || msg.deleted) return res.status(404).json({ error: 'Message introuvable' });
     const chat = await Chat.findOne({ _id: msg.chat, members: req.userId });
@@ -170,17 +199,14 @@ router.post('/:messageId/comments/:commentId/like', auth, async (req, res) => {
     const c = msg.comments.id(req.params.commentId);
     if (!c) return res.status(404).json({ error: 'Commentaire introuvable' });
 
-    const uid = req.userId;
-    if (c.likes.some(u => String(u) === uid)) {
-      c.likes = c.likes.filter(u => String(u) !== uid);
-    } else {
-      c.likes.push(uid);
-    }
+    c.reactions = applyReaction(c.reactions || new Map(), req.userId, emoji);
+    c.markModified('reactions');
     await msg.save();
-    req.io?.to('c:' + msg.chat).emit('message_comment_liked', {
+
+    req.io?.to('c:' + msg.chat).emit('message_comment_reacted', {
       messageId: String(msg._id),
       commentId: String(c._id),
-      likes: c.likes.map(String)
+      reactions: Object.fromEntries(c.reactions)
     });
     res.json({ ok: true });
   } catch(e) { res.status(500).json({ error: e.message }); }

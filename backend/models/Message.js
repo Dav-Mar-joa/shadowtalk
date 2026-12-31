@@ -28,6 +28,7 @@ const s = new mongoose.Schema({
     content:   { type: String, default: '' },
     parentId:  { type: mongoose.Schema.Types.ObjectId, default: null },
     likes:     [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    reactions: { type: Map, of: [String], default: {} },
     createdAt: { type: Date, default: Date.now }
   }]
 }, { timestamps: true });

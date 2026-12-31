@@ -176,9 +176,12 @@ export default function ChatRoom() {
     socket.on('message_commented', ({ messageId, comment }) =>
       setMessages(prev => prev.map(m => m._id === messageId
         ? { ...m, comments: [...(m.comments || []), comment] } : m)));
-    socket.on('message_comment_liked', ({ messageId, commentId, likes }) =>
+    // socket.on('message_comment_liked', ({ messageId, commentId, likes }) =>
+    //   setMessages(prev => prev.map(m => m._id === messageId
+    //     ? { ...m, comments: (m.comments || []).map(c => c._id === commentId ? { ...c, likes } : c) } : m)));
+    socket.on('message_comment_reacted', ({ messageId, commentId, reactions }) =>
       setMessages(prev => prev.map(m => m._id === messageId
-        ? { ...m, comments: (m.comments || []).map(c => c._id === commentId ? { ...c, likes } : c) } : m)));
+        ? { ...m, comments: (m.comments || []).map(c => c._id === commentId ? { ...c, reactions } : c) } : m)));
     socket.on('message_comments_removed', ({ messageId, commentIds }) =>
       setMessages(prev => prev.map(m => m._id === messageId
         ? { ...m, comments: (m.comments || []).filter(c => !commentIds.includes(c._id)) } : m)));
@@ -377,9 +380,14 @@ export default function ChatRoom() {
     } catch (e) { console.error(e); }
   }
 
-  async function likeComment(msgId, commentId) {
+  // async function likeComment(msgId, commentId) {
+  //   try {
+  //     await apiDirect(`/messages/${msgId}/comments/${commentId}/like`, { method: 'POST' });
+  //   } catch (e) { console.error(e); }
+  // }
+  async function reactComment(msgId, commentId, emoji) {
     try {
-      await apiDirect(`/messages/${msgId}/comments/${commentId}/like`, { method: 'POST' });
+      await apiDirect(`/messages/${msgId}/comments/${commentId}/react`, { method: 'POST', body: JSON.stringify({ emoji }) });
     } catch (e) { console.error(e); }
   }
 
@@ -592,7 +600,8 @@ export default function ChatRoom() {
                 <MessageComments
                   comments={msg.comments || []}
                   userId={user._id}
-                  onLike={cid => likeComment(msg._id, cid)}
+                  // onLike={cid => likeComment(msg._id, cid)}
+                  onReact={(cid, emoji) => reactComment(msg._id, cid, emoji)}
                   onReply={c => { setReplyTo({ msgId: msg._id, id: c._id, username: c.author?.username }); setCommentFor(msg._id); }}
                   onDelete={cid => deleteComment(msg._id, cid)}
                 />
